@@ -1,4 +1,4 @@
-name: 🐳 CD — Build, Trivy Scan & ECR Push (OIDC)
+name: 🐳 CD — Build, Trivy Scan, ECR Push & GitOps Sync (OIDC)
 
 on:
   push:
@@ -22,7 +22,7 @@ on:
 
 permissions:
   id-token: write
-  contents: read
+  contents: write
 
 jobs:
   changes:
@@ -109,3 +109,58 @@ jobs:
       trivy-severity: 'CRITICAL'
       fail-on-critical: true
     secrets: inherit
+
+  update-gitops:
+    name: 🔄 GitOps — Update Kustomize Image Tags (dev)
+    runs-on: ubuntu-latest
+    needs: [changes, push-ngo, push-donation, push-volunteer]
+    if: |
+      !failure() && !cancelled() &&
+      (needs.push-ngo.result == 'success' || needs.push-donation.result == 'success' || needs.push-volunteer.result == 'success')
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Update Kustomize Image Tags
+        run: |
+          KUST="infra/k8s/overlays/dev/kustomization.yaml"
+          TAG="${{ github.sha }}"
+
+          update_tag() {
+            local svc="$1"
+            python3 - "$KUST" "$svc" "$TAG" <<'PY'
+          import re, sys
+          path, svc, tag = sys.argv[1], sys.argv[2], sys.argv[3]
+          text = open(path, encoding="utf-8").read()
+          pattern = rf"(- name: solidarytech/{re.escape(svc)}\n\s+newName: [^\n]+\n\s+newTag: )[^\n]+"
+          new_text, count = re.subn(pattern, rf"\g<1>{tag}", text, count=1)
+          if count != 1:
+              raise SystemExit(f"Nao encontrou bloco de imagem para {svc}")
+          open(path, "w", encoding="utf-8").write(new_text)
+          print(f"Atualizado {svc} -> {tag}")
+          PY
+          }
+
+          if [ "${{ needs.push-ngo.result }}" = "success" ]; then
+            update_tag "ngo-service"
+          fi
+          if [ "${{ needs.push-donation.result }}" = "success" ]; then
+            update_tag "donation-service"
+          fi
+          if [ "${{ needs.push-volunteer.result }}" = "success" ]; then
+            update_tag "volunteer-service"
+          fi
+
+      - name: Commit & Push GitOps Manifest
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet infra/k8s/overlays/dev/kustomization.yaml; then
+            echo "Nenhuma alteracao de tag para commitar."
+            exit 0
+          fi
+          git add infra/k8s/overlays/dev/kustomization.yaml
+          git commit -m "chore(gitops): update dev image tag to ${{ github.sha }} [skip ci]"
+          git push origin main
