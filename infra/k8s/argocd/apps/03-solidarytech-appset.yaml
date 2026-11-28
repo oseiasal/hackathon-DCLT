@@ -12,10 +12,7 @@ spec:
           - env: dev
             namespace: solidarytech
             cluster: https://kubernetes.default.svc
-          # Para adicionar prod no futuro, basta descomentar e criar infra/k8s/overlays/prod:
-          # - env: prod
-          #   namespace: solidarytech-prod
-          #   cluster: https://kubernetes.default.svc
+
   template:
     metadata:
       name: "solidarytech-{{env}}"
