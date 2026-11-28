@@ -3,6 +3,8 @@ kind: Deployment
 metadata:
   name: donation-service
   namespace: solidarytech
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
   labels:
     app: donation-service
     tier: hot-path
@@ -92,6 +94,8 @@ kind: Service
 metadata:
   name: donation-service
   namespace: solidarytech
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
   labels:
     app: donation-service
 spec:

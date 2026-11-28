@@ -3,6 +3,8 @@ kind: Deployment
 metadata:
   name: volunteer-service
   namespace: solidarytech
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
   labels:
     app: volunteer-service
 spec:
@@ -83,6 +85,8 @@ kind: Service
 metadata:
   name: volunteer-service
   namespace: solidarytech
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
   labels:
     app: volunteer-service
 spec:

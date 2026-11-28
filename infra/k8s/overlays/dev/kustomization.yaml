@@ -9,13 +9,13 @@ resources:
 images:
   - name: solidarytech/ngo-service
     newName: 665303623973.dkr.ecr.us-east-1.amazonaws.com/solidarytech/ngo-service
-    newTag: v1.0.0
+    newTag: 0d082023eebeacf4754ba462fb41750b9f00e137
   - name: solidarytech/donation-service
     newName: 665303623973.dkr.ecr.us-east-1.amazonaws.com/solidarytech/donation-service
-    newTag: v1.0.0
+    newTag: 181e79134b19f25279052335ea95c0245bdf9962
   - name: solidarytech/volunteer-service
     newName: 665303623973.dkr.ecr.us-east-1.amazonaws.com/solidarytech/volunteer-service
-    newTag: v1.0.0
+    newTag: 0d082023eebeacf4754ba462fb41750b9f00e137
 
 patches:
   - path: patches-irsa.yaml

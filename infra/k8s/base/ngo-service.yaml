@@ -3,6 +3,8 @@ kind: Deployment
 metadata:
   name: ngo-service
   namespace: solidarytech
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
   labels:
     app: ngo-service
 spec:
@@ -72,6 +74,8 @@ kind: Service
 metadata:
   name: ngo-service
   namespace: solidarytech
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
   labels:
     app: ngo-service
 spec:
