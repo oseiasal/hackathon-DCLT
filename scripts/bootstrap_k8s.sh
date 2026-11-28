@@ -54,8 +54,10 @@ echo "=== Acesso à UI do ArgoCD ==="
 echo "  Comando:  kubectl port-forward svc/argocd-server -n ${ARGOCD_NAMESPACE} 8080:443"
 echo "  URL:      https://localhost:8080"
 echo "  Usuário:  admin"
-if [[ -n "${ARGOCD_PASS}" ]]; then
+if [[ -z "${CI:-}" && -n "${ARGOCD_PASS}" ]]; then
   echo "  Senha:    ${ARGOCD_PASS}"
+else
+  echo "  Senha:    kubectl -n ${ARGOCD_NAMESPACE} get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d"
 fi
 echo ""
 echo "Acompanhe a sincronização das Sync Waves (-2 -> -1 -> 0):"

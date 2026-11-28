@@ -1,4 +1,4 @@
-name: ☸️ K8s — Kustomize Validate & Deploy (OIDC)
+name: ☸️ K8s — GitOps ArgoCD Bootstrap & Validate (OIDC)
 
 on:
   pull_request:
@@ -7,23 +7,23 @@ on:
       - 'infra/k8s/**'
   workflow_dispatch:
     inputs:
-      dry_run:
-        description: 'Executar apenas validação / dry-run no cluster'
-        required: false
-        type: boolean
-        default: true
-      run_smoke_tests:
-        description: 'Executar smoke tests após deploy'
-        required: false
-        type: boolean
-        default: true
+      action:
+        description: 'Ação GitOps no cluster EKS (bootstrap instala/atualiza ArgoCD + App of Apps; teardown remove tudo)'
+        required: true
+        type: choice
+        default: 'bootstrap'
+        options:
+          - bootstrap
+          - teardown
 
 permissions:
   id-token: write
   contents: read
 
 jobs:
-  k8s-deploy:
+  validate-kustomize:
+    name: ✅ Validate K8s Manifests (PR)
+    if: github.event_name == 'pull_request'
     uses: oseiasal/.github/.github/workflows/reusable-kustomize-deploy.yml@main
     with:
       k8s_overlay: 'infra/k8s/overlays/dev'
@@ -31,6 +31,32 @@ jobs:
       aws_region: 'us-east-1'
       namespace: 'solidarytech'
       services: 'ngo-service donation-service volunteer-service'
-      dry_run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || true }}
-      run_smoke_tests: ${{ github.event_name == 'workflow_dispatch' && inputs.run_smoke_tests || false }}
+      dry_run: true
+      run_smoke_tests: false
     secrets: inherit
+
+  argocd-gitops:
+    name: 🚀 ArgoCD ${{ inputs.action }} (EKS dev)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: us-east-1
+
+      - name: Run ArgoCD Bootstrap
+        if: inputs.action == 'bootstrap'
+        run: |
+          chmod +x scripts/bootstrap_k8s.sh
+          ./scripts/bootstrap_k8s.sh
+
+      - name: Run ArgoCD Teardown
+        if: inputs.action == 'teardown'
+        run: |
+          chmod +x scripts/teardown_k8s.sh
+          ./scripts/teardown_k8s.sh
