@@ -39,9 +39,9 @@ helm upgrade --install argocd argo/argo-cd \
   --wait \
   --timeout 5m
 
-echo "==> [4/5] Aplicando AppProject e Root App (${ENVIRONMENT})..."
+echo "==> [4/5] Aplicando AppProject e Root App (App of Apps)..."
 kubectl apply -f "${REPO_ROOT}/infra/k8s/argocd/project.yaml"
-kubectl apply -f "${REPO_ROOT}/infra/k8s/argocd/environments/${ENVIRONMENT}/root-app.yaml"
+kubectl apply -f "${REPO_ROOT}/infra/k8s/argocd/root-app.yaml"
 
 echo "==> [5/5] Status inicial das Applications no ArgoCD..."
 sleep 5

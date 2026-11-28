@@ -1,10 +1,8 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: solidarytech-dev
+  name: solidarytech-root
   namespace: argocd
-  annotations:
-    argocd.argoproj.io/sync-wave: "0"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
@@ -12,20 +10,13 @@ spec:
   source:
     repoURL: https://github.com/oseiasal/hackathon-DCLT.git
     targetRevision: main
-    path: infra/k8s/overlays/dev
+    path: infra/k8s/argocd/apps
   destination:
     server: https://kubernetes.default.svc
-    namespace: solidarytech
+    namespace: argocd
   syncPolicy:
     automated:
       prune: true
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
-      - ApplyOutOfSyncOnly=true
-    retry:
-      limit: 5
-      backoff:
-        duration: 10s
-        factor: 2
-        maxDuration: 3m
