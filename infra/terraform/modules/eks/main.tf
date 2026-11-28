@@ -1,4 +1,7 @@
 data "aws_caller_identity" "current" {}
+data "aws_iam_session_context" "current" {
+  arn = data.aws_caller_identity.current.arn
+}
 data "aws_region" "current" {}
 
 locals {
@@ -52,9 +55,12 @@ resource "aws_eks_cluster" "this" {
   }
 }
 
-# Access Entries opcionais (ex: Role OIDC do GitHub Actions ou usuários extras)
+# Access Entries opcionais (ignora o próprio criador, pois bootstrap_cluster_creator_admin_permissions = true já o registra)
 resource "aws_eks_access_entry" "admins" {
-  for_each = toset(var.admin_principal_arns)
+  for_each = toset([
+    for arn in var.admin_principal_arns : arn
+    if arn != data.aws_iam_session_context.current.issuer_arn
+  ])
 
   cluster_name  = aws_eks_cluster.this.name
   principal_arn = each.value

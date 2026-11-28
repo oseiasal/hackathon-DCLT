@@ -119,13 +119,22 @@ resource "aws_iam_policy" "cicd_data" {
         ]
       },
       {
-        Sid    = "SecretsManagerReadProjectAndRDS"
+        Sid    = "SecretsManagerProjectAndRDS"
         Effect = "Allow"
         Action = [
           "secretsmanager:DescribeSecret",
           "secretsmanager:GetSecretValue",
           "secretsmanager:GetResourcePolicy",
-          "secretsmanager:ListSecrets"
+          "secretsmanager:ListSecrets",
+          "secretsmanager:CreateSecret",
+          "secretsmanager:DeleteSecret",
+          "secretsmanager:UpdateSecret",
+          "secretsmanager:PutSecretValue",
+          "secretsmanager:PutResourcePolicy",
+          "secretsmanager:DeleteResourcePolicy",
+          "secretsmanager:TagResource",
+          "secretsmanager:RotateSecret",
+          "secretsmanager:CancelRotateSecret"
         ]
         Resource = [
           "arn:aws:secretsmanager:*:${local.account_id}:secret:rds!*",
@@ -246,6 +255,16 @@ resource "aws_iam_policy" "infra_abac" {
             "aws:ResourceTag/Project" = var.project_name
           }
         }
+      },
+      {
+        Sid    = "DefaultParameterGroupsForRDSAndElastiCache"
+        Effect = "Allow"
+        Action = ["elasticache:CreateCacheCluster", "rds:CreateDBInstance"]
+        Resource = [
+          "arn:aws:elasticache:*:${local.account_id}:parametergroup:default.*",
+          "arn:aws:rds:*:${local.account_id}:pg:default.*",
+          "arn:aws:rds:*:${local.account_id}:og:default:*"
+        ]
       },
       {
         Sid    = "IAMScopedToProjectRoles"
