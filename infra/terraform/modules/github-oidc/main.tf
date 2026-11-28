@@ -209,6 +209,10 @@ resource "aws_iam_policy" "infra_abac" {
         Sid    = "ManageProjectTaggedResources"
         Effect = "Allow"
         Action = [
+          "ec2:CreateSubnet",
+          "ec2:CreateSecurityGroup",
+          "ec2:CreateRouteTable",
+          "ec2:CreateNatGateway",
           "ec2:Delete*",
           "ec2:Modify*",
           "ec2:ReleaseAddress",
@@ -222,12 +226,17 @@ resource "aws_iam_policy" "infra_abac" {
           "ec2:AuthorizeSecurityGroupEgress",
           "ec2:RevokeSecurityGroupIngress",
           "ec2:RevokeSecurityGroupEgress",
+          "eks:CreateCluster",
+          "eks:CreateNodegroup",
+          "eks:CreateAccessEntry",
           "eks:Update*",
           "eks:Delete*",
           "eks:AssociateAccessPolicy",
           "eks:DisassociateAccessPolicy",
+          "rds:CreateDBInstance",
           "rds:Modify*",
           "rds:Delete*",
+          "elasticache:CreateCacheCluster",
           "elasticache:Modify*",
           "elasticache:Delete*"
         ]
