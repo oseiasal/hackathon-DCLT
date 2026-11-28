@@ -10,6 +10,9 @@ spec:
     - https://kubernetes.github.io/ingress-nginx
     - https://charts.external-secrets.io
     - https://kubernetes-sigs.github.io/metrics-server/
+    - https://prometheus-community.github.io/helm-charts
+    - https://grafana.github.io/helm-charts
+    - https://open-telemetry.github.io/opentelemetry-helm-charts
   destinations:
     - namespace: argocd
       server: https://kubernetes.default.svc
@@ -18,6 +21,8 @@ spec:
     - namespace: ingress-nginx
       server: https://kubernetes.default.svc
     - namespace: external-secrets
+      server: https://kubernetes.default.svc
+    - namespace: observability
       server: https://kubernetes.default.svc
     - namespace: solidarytech
       server: https://kubernetes.default.svc
