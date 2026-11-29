@@ -257,6 +257,12 @@ resource "aws_iam_policy" "infra_abac" {
         }
       },
       {
+        Sid      = "EC2DisassociateEIPForNATDestroy"
+        Effect   = "Allow"
+        Action   = ["ec2:DisassociateAddress"]
+        Resource = "*"
+      },
+      {
         Sid    = "DefaultParameterGroupsForRDSAndElastiCache"
         Effect = "Allow"
         Action = ["elasticache:CreateCacheCluster", "rds:CreateDBInstance"]
