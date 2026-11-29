@@ -13,7 +13,7 @@ locals {
 
 inputs = {
   eks_cluster_name        = "solidarytech-dev-eks"
-  eks_cluster_version     = "1.31"
+  eks_cluster_version     = "1.36"
   eks_node_instance_types = ["t3.medium"]
   eks_capacity_type       = "ON_DEMAND"
   eks_node_desired_size   = 3
