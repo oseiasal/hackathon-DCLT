@@ -43,6 +43,18 @@ spec:
           env:
             - name: PORT
               value: "8082"
+            - name: OTEL_SERVICE_NAME
+              value: "donation-service"
+            - name: ENVIRONMENT
+              valueFrom:
+                configMapKeyRef:
+                  name: solidarytech-config
+                  key: ENVIRONMENT
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  name: solidarytech-config
+                  key: OTEL_EXPORTER_OTLP_ENDPOINT
             - name: LOG_LEVEL
               valueFrom:
                 configMapKeyRef:

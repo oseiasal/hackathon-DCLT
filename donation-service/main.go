@@ -20,6 +20,12 @@ import (
 	"github.com/aws/aws-sdk-go/service/sqs"
 	_ "github.com/jackc/pgx/v4/stdlib"
 	"github.com/joho/godotenv"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/metric"
+	"go.opentelemetry.io/otel/trace"
 )
 
 const serviceName = "donation-service"
@@ -38,6 +44,7 @@ type App struct {
 	SqsSvc      *sqs.SQS
 	SqsQueueURL string
 	Logger      *slog.Logger
+	Telemetry   *Telemetry
 	wg          sync.WaitGroup
 }
 
@@ -173,11 +180,20 @@ func main() {
 		logger.Info("Integração com AWS SQS ativada", "region", region)
 	}
 
+	otelCtx, otelCancel := context.WithTimeout(context.Background(), 5*time.Second)
+	tel, err := initTelemetry(otelCtx, logger)
+	otelCancel()
+	if err != nil {
+		logger.Warn("Falha ao inicializar OpenTelemetry; continuando sem telemetria", "error", err)
+		tel = &Telemetry{Shutdown: func(context.Context) error { return nil }}
+	}
+
 	app := &App{
 		DB:          db,
 		SqsSvc:      sqsSvc,
 		SqsQueueURL: queueURL,
 		Logger:      logger,
+		Telemetry:   tel,
 	}
 
 	mux := http.NewServeMux()
@@ -186,9 +202,17 @@ func main() {
 	mux.HandleFunc("/health/ready", app.ReadyHandler)
 	mux.HandleFunc("/donations", app.DonationHandler)
 
+	handler := otelhttp.NewHandler(
+		app.loggingMiddleware(mux),
+		serviceName,
+		otelhttp.WithFilter(func(r *http.Request) bool {
+			return !strings.HasPrefix(r.URL.Path, "/health")
+		}),
+	)
+
 	srv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           app.loggingMiddleware(mux),
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      15 * time.Second,
@@ -219,6 +243,10 @@ func main() {
 	logger.Info("Aguardando eventos assíncronos em voo")
 	app.wg.Wait()
 
+	if err := tel.Shutdown(shutdownCtx); err != nil {
+		logger.Error("Erro ao encerrar OpenTelemetry", "error", err)
+	}
+
 	if err := db.Close(); err != nil {
 		logger.Error("Erro ao fechar conexão com PostgreSQL", "error", err)
 	}
@@ -232,12 +260,28 @@ func (a *App) loggingMiddleware(next http.Handler) http.Handler {
 		rec := &statusRecorder{ResponseWriter: w, statusCode: http.StatusOK}
 		next.ServeHTTP(rec, r)
 
-		a.Logger.Info("http_request",
+		durationMs := float64(time.Since(start).Microseconds()) / 1000.0
+		if a.Telemetry != nil && a.Telemetry.RequestsCounter != nil && !strings.HasPrefix(r.URL.Path, "/health") {
+			attrs := metric.WithAttributes(
+				attribute.String("service", serviceName),
+				attribute.String("method", r.Method),
+				attribute.String("path", r.URL.Path),
+				attribute.String("status", strconv.Itoa(rec.statusCode)),
+			)
+			a.Telemetry.RequestsCounter.Add(r.Context(), 1, attrs)
+			a.Telemetry.DurationHistogram.Record(r.Context(), durationMs, attrs)
+		}
+
+		logArgs := []any{
 			"method", r.Method,
 			"path", r.URL.Path,
 			"status", rec.statusCode,
-			"duration_ms", float64(time.Since(start).Microseconds())/1000.0,
-		)
+			"duration_ms", durationMs,
+		}
+		if sc := trace.SpanFromContext(r.Context()).SpanContext(); sc.IsValid() {
+			logArgs = append(logArgs, "trace_id", sc.TraceID().String(), "span_id", sc.SpanID().String())
+		}
+		a.Logger.Info("http_request", logArgs...)
 	})
 }
 
@@ -275,11 +319,23 @@ func (a *App) DonationHandler(w http.ResponseWriter, r *http.Request) {
 		}
 
 		d.Status = "APPROVED" // Simulação de gateway de pagamento
+		dbCtx, dbSpan := otel.Tracer(serviceName).Start(r.Context(), "postgres.insert_donation",
+			trace.WithAttributes(
+				attribute.String("db.system", "postgresql"),
+				attribute.String("db.operation", "INSERT"),
+				attribute.Int("donation.ngo_id", d.NgoID),
+			),
+		)
 		err := a.DB.QueryRowContext(
-			r.Context(),
+			dbCtx,
 			"INSERT INTO donations (ngo_id, amount, donor_name, status) VALUES ($1, $2, $3, $4) RETURNING id, created_at",
 			d.NgoID, d.Amount, d.DonorName, d.Status,
 		).Scan(&d.ID, &d.CreatedAt)
+		if err != nil {
+			dbSpan.RecordError(err)
+			dbSpan.SetStatus(codes.Error, err.Error())
+		}
+		dbSpan.End()
 
 		if err != nil {
 			a.Logger.Error("Erro ao salvar doação", "error", err)
@@ -289,7 +345,8 @@ func (a *App) DonationHandler(w http.ResponseWriter, r *http.Request) {
 
 		if a.SqsSvc != nil {
 			a.wg.Add(1)
-			go a.sendNotificationEvent(d)
+			asyncCtx := trace.ContextWithSpanContext(context.Background(), trace.SpanFromContext(r.Context()).SpanContext())
+			go a.sendNotificationEvent(asyncCtx, d)
 		}
 
 		w.WriteHeader(http.StatusCreated)
@@ -333,11 +390,20 @@ func (a *App) DonationHandler(w http.ResponseWriter, r *http.Request) {
 	http.Error(w, `{"error":"Método não permitido"}`, http.StatusMethodNotAllowed)
 }
 
-func (a *App) sendNotificationEvent(d Donation) {
+func (a *App) sendNotificationEvent(parentCtx context.Context, d Donation) {
 	defer a.wg.Done()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(parentCtx, 5*time.Second)
 	defer cancel()
+
+	ctx, span := otel.Tracer(serviceName).Start(ctx, "sqs.send_donation_event",
+		trace.WithAttributes(
+			attribute.String("messaging.system", "aws_sqs"),
+			attribute.Int("donation.id", d.ID),
+			attribute.Int("donation.ngo_id", d.NgoID),
+		),
+	)
+	defer span.End()
 
 	body, _ := json.Marshal(d)
 	_, err := a.SqsSvc.SendMessageWithContext(ctx, &sqs.SendMessageInput{
@@ -345,6 +411,8 @@ func (a *App) sendNotificationEvent(d Donation) {
 		QueueUrl:    aws.String(a.SqsQueueURL),
 	})
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
 		a.Logger.Error("Falha ao despachar evento SQS", "donation_id", d.ID, "error", err)
 		return
 	}

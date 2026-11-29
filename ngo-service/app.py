@@ -10,8 +10,18 @@ from psycopg2.extras import RealDictCursor
 from psycopg2.pool import ThreadedConnectionPool
 from flask import Flask, g, request, jsonify
 from dotenv import load_dotenv
+from opentelemetry import metrics, trace
+from opentelemetry.exporter.otlp.proto.grpc.metric_exporter import OTLPMetricExporter
+from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
+from opentelemetry.instrumentation.flask import FlaskInstrumentor
+from opentelemetry.instrumentation.psycopg2 import Psycopg2Instrumentor
+from opentelemetry.sdk.metrics import MeterProvider
+from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
-SERVICE_NAME = "ngo-service"
+SERVICE_NAME = os.getenv("OTEL_SERVICE_NAME", "ngo-service")
 
 
 class JsonFormatter(logging.Formatter):
@@ -22,6 +32,10 @@ class JsonFormatter(logging.Formatter):
             "service": SERVICE_NAME,
             "message": record.getMessage(),
         }
+        span_ctx = trace.get_current_span().get_span_context()
+        if span_ctx and span_ctx.is_valid:
+            payload["trace_id"] = format(span_ctx.trace_id, "032x")
+            payload["span_id"] = format(span_ctx.span_id, "016x")
         for key in ("method", "path", "status", "duration_ms", "dependency", "error"):
             if hasattr(record, key):
                 payload[key] = getattr(record, key)
@@ -50,6 +64,61 @@ load_dotenv()
 log = setup_logger()
 
 app = Flask(__name__)
+
+http_requests_counter = None
+http_duration_histogram = None
+
+
+def setup_telemetry(flask_app):
+    global http_requests_counter, http_duration_histogram
+    endpoint = os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "").strip()
+    if not endpoint:
+        log.info("OpenTelemetry desativado (OTEL_EXPORTER_OTLP_ENDPOINT não definido).")
+        return
+
+    resource = Resource.create({
+        "service.name": SERVICE_NAME,
+        "deployment.environment": os.getenv("ENVIRONMENT", "dev"),
+    })
+
+    tracer_provider = TracerProvider(resource=resource)
+    tracer_provider.add_span_processor(
+        BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint, insecure=True))
+    )
+    trace.set_tracer_provider(tracer_provider)
+
+    metric_reader = PeriodicExportingMetricReader(
+        OTLPMetricExporter(endpoint=endpoint, insecure=True),
+        export_interval_millis=15000,
+    )
+    meter_provider = MeterProvider(resource=resource, metric_readers=[metric_reader])
+    metrics.set_meter_provider(meter_provider)
+
+    meter = metrics.get_meter(SERVICE_NAME)
+    http_requests_counter = meter.create_counter(
+        "http_server_requests_total",
+        description="Total de requisições HTTP recebidas",
+    )
+    http_duration_histogram = meter.create_histogram(
+        "http_server_request_duration_ms",
+        unit="ms",
+        description="Latência das requisições HTTP em ms",
+    )
+
+    FlaskInstrumentor().instrument_app(
+        flask_app, excluded_urls="/health,/health/live,/health/ready"
+    )
+    Psycopg2Instrumentor().instrument()
+
+    def shutdown_telemetry():
+        tracer_provider.shutdown()
+        meter_provider.shutdown()
+
+    atexit.register(shutdown_telemetry)
+    log.info("OpenTelemetry inicializado.", extra={"dependency": endpoint})
+
+
+setup_telemetry(app)
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 if not DATABASE_URL:
@@ -86,6 +155,15 @@ def start_timer():
 @app.after_request
 def log_request(response):
     duration_ms = round((time.perf_counter() - getattr(g, "start_time", time.perf_counter())) * 1000, 2)
+    if http_requests_counter is not None and not request.path.startswith("/health"):
+        attrs = {
+            "service": SERVICE_NAME,
+            "method": request.method,
+            "path": request.path,
+            "status": str(response.status_code),
+        }
+        http_requests_counter.add(1, attrs)
+        http_duration_histogram.record(duration_ms, attrs)
     log.info(
         "http_request",
         extra={
