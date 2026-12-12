@@ -104,3 +104,9 @@ Para pegar a senha do Grafana (Git Bash):
 ```bash
 kubectl get secret kube-prometheus-stack-grafana -n observability -o jsonpath="{.data.admin-password}" | base64 -d; echo
 ```
+
+---
+
+## 6. Traces não aparecem no New Relic APM
+
+Consulte o runbook dedicado em [docs/runbook-newrelic-secret.md](./runbook-newrelic-secret.md).
