@@ -39,6 +39,8 @@ kubectl get pods -n external-secrets
    ```
 2. Atualize o ARN em `infra/k8s/overlays/dev/external-secrets.yaml` e faça `git push`.
 
+> Para o passo a passo completo (incluindo diagrama da cadeia ESO/Sync Waves e destravamento do ArgoCD), consulte o runbook dedicado em [docs/runbook-rds-external-secret.md](./runbook-rds-external-secret.md).
+
 ---
 
 ## 3. ArgoCD não sincroniza um commit novo (travado em Sync Hook)
