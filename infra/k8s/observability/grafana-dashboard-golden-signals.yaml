@@ -39,9 +39,9 @@ data:
               "type": "prometheus",
               "uid": "${datasource}"
             },
-            "definition": "label_values(solidarytech_http_server_requests_total, service)",
+            "definition": "label_values(solidarytech_http_server_requests_total, exported_service)",
             "query": {
-              "query": "label_values(solidarytech_http_server_requests_total, service)",
+              "query": "label_values(solidarytech_http_server_requests_total, exported_service)",
               "refId": "StandardVariableQuery"
             },
             "multi": true,
@@ -76,8 +76,8 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum by (service) (rate(solidarytech_http_server_requests_total{service=~\"$service\"}[5m]))",
-              "legendFormat": "{{service}}"
+              "expr": "sum by (exported_service) (rate(solidarytech_http_server_requests_total{exported_service=~\"$service\"}[5m]))",
+              "legendFormat": "{{exported_service}}"
             }
           ]
         },
@@ -101,7 +101,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum by (status) (rate(solidarytech_http_server_requests_total{service=~\"$service\"}[5m]))",
+              "expr": "sum by (status) (rate(solidarytech_http_server_requests_total{exported_service=~\"$service\"}[5m]))",
               "legendFormat": "HTTP {{status}}"
             }
           ]
@@ -138,8 +138,8 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "(sum by (service) (rate(solidarytech_http_server_requests_total{service=~\"$service\", status=~\"5..\"}[5m])) / sum by (service) (rate(solidarytech_http_server_requests_total{service=~\"$service\"}[5m]))) * 100",
-              "legendFormat": "{{service}}"
+              "expr": "((sum by (exported_service) (rate(solidarytech_http_server_requests_total{exported_service=~\"$service\", status=~\"5..\"}[5m])) or 0 * sum by (exported_service) (rate(solidarytech_http_server_requests_total{exported_service=~\"$service\"}[5m]))) / sum by (exported_service) (rate(solidarytech_http_server_requests_total{exported_service=~\"$service\"}[5m]))) * 100",
+              "legendFormat": "{{exported_service}}"
             }
           ]
         },
@@ -160,8 +160,8 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "(sum by (service) (rate(solidarytech_http_server_requests_total{service=~\"$service\", status=~\"5..\"}[5m])) / sum by (service) (rate(solidarytech_http_server_requests_total{service=~\"$service\"}[5m]))) * 100",
-              "legendFormat": "{{service}}"
+              "expr": "((sum by (exported_service) (rate(solidarytech_http_server_requests_total{exported_service=~\"$service\", status=~\"5..\"}[5m])) or 0 * sum by (exported_service) (rate(solidarytech_http_server_requests_total{exported_service=~\"$service\"}[5m]))) / sum by (exported_service) (rate(solidarytech_http_server_requests_total{exported_service=~\"$service\"}[5m]))) * 100",
+              "legendFormat": "{{exported_service}}"
             }
           ]
         },
@@ -182,8 +182,8 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "(sum by (service) (rate(solidarytech_http_server_requests_total{service=~\"$service\", status=~\"4..\"}[5m])) / sum by (service) (rate(solidarytech_http_server_requests_total{service=~\"$service\"}[5m]))) * 100",
-              "legendFormat": "{{service}}"
+              "expr": "((sum by (exported_service) (rate(solidarytech_http_server_requests_total{exported_service=~\"$service\", status=~\"4..\"}[5m])) or 0 * sum by (exported_service) (rate(solidarytech_http_server_requests_total{exported_service=~\"$service\"}[5m]))) / sum by (exported_service) (rate(solidarytech_http_server_requests_total{exported_service=~\"$service\"}[5m]))) * 100",
+              "legendFormat": "{{exported_service}}"
             }
           ]
         },
@@ -210,18 +210,18 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "histogram_quantile(0.50, sum by (le, service) (rate(solidarytech_http_server_request_duration_ms_milliseconds_bucket{service=~\"$service\"}[5m])))",
-              "legendFormat": "{{service}} P50"
+              "expr": "histogram_quantile(0.50, sum by (le, exported_service) (rate(solidarytech_http_server_request_duration_ms_milliseconds_bucket{exported_service=~\"$service\"}[5m])))",
+              "legendFormat": "{{exported_service}} P50"
             },
             {
               "refId": "B",
-              "expr": "histogram_quantile(0.95, sum by (le, service) (rate(solidarytech_http_server_request_duration_ms_milliseconds_bucket{service=~\"$service\"}[5m])))",
-              "legendFormat": "{{service}} P95"
+              "expr": "histogram_quantile(0.95, sum by (le, exported_service) (rate(solidarytech_http_server_request_duration_ms_milliseconds_bucket{exported_service=~\"$service\"}[5m])))",
+              "legendFormat": "{{exported_service}} P95"
             },
             {
               "refId": "C",
-              "expr": "histogram_quantile(0.99, sum by (le, service) (rate(solidarytech_http_server_request_duration_ms_milliseconds_bucket{service=~\"$service\"}[5m])))",
-              "legendFormat": "{{service}} P99"
+              "expr": "histogram_quantile(0.99, sum by (le, exported_service) (rate(solidarytech_http_server_request_duration_ms_milliseconds_bucket{exported_service=~\"$service\"}[5m])))",
+              "legendFormat": "{{exported_service}} P99"
             }
           ]
         },
@@ -252,8 +252,8 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "histogram_quantile(0.95, sum by (le, service, method, path) (rate(solidarytech_http_server_request_duration_ms_milliseconds_bucket{service=~\"$service\"}[5m])))",
-              "legendFormat": "{{service}} {{method}} {{path}}"
+              "expr": "histogram_quantile(0.95, sum by (le, exported_service, method, path) (rate(solidarytech_http_server_request_duration_ms_milliseconds_bucket{exported_service=~\"$service\"}[5m])))",
+              "legendFormat": "{{exported_service}} {{method}} {{path}}"
             }
           ]
         },
