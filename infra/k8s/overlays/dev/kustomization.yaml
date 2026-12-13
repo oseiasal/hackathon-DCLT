@@ -12,7 +12,7 @@ images:
     newTag: 74cc3b1f027917c474a5d3dc3552d398d40c4dee
   - name: solidarytech/donation-service
     newName: 665303623973.dkr.ecr.us-east-1.amazonaws.com/solidarytech/donation-service
-    newTag: 181e79134b19f25279052335ea95c0245bdf9962
+    newTag: 3808c0cd47a60175e27c32f0ef78987ed34efab0
   - name: solidarytech/volunteer-service
     newName: 665303623973.dkr.ecr.us-east-1.amazonaws.com/solidarytech/volunteer-service
     newTag: 74cc3b1f027917c474a5d3dc3552d398d40c4dee
