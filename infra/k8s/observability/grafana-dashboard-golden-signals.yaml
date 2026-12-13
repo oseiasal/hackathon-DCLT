@@ -14,7 +14,7 @@ data:
       "tags": ["solidarytech", "golden-signals", "sre"],
       "timezone": "browser",
       "schemaVersion": 39,
-      "version": 1,
+      "version": 2,
       "refresh": "30s",
       "time": {
         "from": "now-1h",
