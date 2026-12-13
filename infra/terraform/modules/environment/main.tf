@@ -1,5 +1,5 @@
 module "network" {
-  source = "../../modules/network"
+  source = "../network"
 
   project_name       = var.project_name
   environment        = var.environment
@@ -11,7 +11,7 @@ module "network" {
 }
 
 module "sqs" {
-  source = "../../modules/sqs"
+  source = "../sqs"
 
   project_name = var.project_name
   environment  = var.environment
@@ -19,7 +19,7 @@ module "sqs" {
 }
 
 module "dynamodb" {
-  source = "../../modules/dynamodb"
+  source = "../dynamodb"
 
   project_name   = var.project_name
   environment    = var.environment
@@ -29,18 +29,21 @@ module "dynamodb" {
 }
 
 module "rds" {
-  source = "../../modules/rds"
+  source = "../rds"
 
-  project_name      = var.project_name
-  environment       = var.environment
-  subnet_ids        = module.network.private_data_subnet_ids
-  security_group_id = module.network.sg_rds_id
-  instance_class    = var.rds_instance_class
-  multi_az          = var.rds_multi_az
+  project_name            = var.project_name
+  environment             = var.environment
+  subnet_ids              = module.network.private_data_subnet_ids
+  security_group_id       = module.network.sg_rds_id
+  instance_class          = var.rds_instance_class
+  multi_az                = var.rds_multi_az
+  backup_retention_period = var.rds_backup_retention_period
+  skip_final_snapshot     = var.rds_skip_final_snapshot
+  deletion_protection     = var.rds_deletion_protection
 }
 
 module "elasticache" {
-  source = "../../modules/elasticache"
+  source = "../elasticache"
 
   project_name      = var.project_name
   environment       = var.environment
@@ -50,7 +53,7 @@ module "elasticache" {
 }
 
 module "ssm" {
-  source = "../../modules/ssm"
+  source = "../ssm"
 
   project_name         = var.project_name
   environment          = var.environment
@@ -62,7 +65,7 @@ module "ssm" {
 }
 
 module "eks" {
-  source = "../../modules/eks"
+  source = "../eks"
 
   project_name           = var.project_name
   environment            = var.environment
@@ -83,7 +86,7 @@ module "eks" {
 }
 
 module "finops" {
-  source = "../../modules/finops"
+  source = "../finops"
 
   project_name             = var.project_name
   environment              = var.environment

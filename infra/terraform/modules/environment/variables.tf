@@ -94,6 +94,21 @@ variable "rds_multi_az" {
   default = false
 }
 
+variable "rds_backup_retention_period" {
+  type    = number
+  default = 7
+}
+
+variable "rds_skip_final_snapshot" {
+  type    = bool
+  default = true
+}
+
+variable "rds_deletion_protection" {
+  type    = bool
+  default = false
+}
+
 variable "elasticache_node_type" {
   type    = string
   default = "cache.t3.micro"

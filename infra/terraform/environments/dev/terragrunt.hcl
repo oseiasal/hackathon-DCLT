@@ -3,7 +3,7 @@ include "root" {
 }
 
 terraform {
-  source = "../..//environments/dev"
+  source = "../../modules//environment"
 }
 
 locals {
@@ -23,16 +23,19 @@ inputs = {
     "arn:aws:iam::665303623973:role/solidarytech-github-actions-role",
     "arn:aws:iam::665303623973:user/terraform",
   ]
-  vpc_cidr                 = "10.0.0.0/16"
-  az_count                 = 2
-  single_nat_gateway       = true
-  sqs_queue_name           = "solidary-donations"
-  dynamodb_table_name      = "SolidaryTechVolunteers"
-  dynamodb_ngo_index_name  = "ngo_id-index"
-  dynamodb_enable_pitr     = true
-  rds_instance_class       = "db.t3.micro"
-  rds_multi_az             = false
-  elasticache_node_type    = "cache.t3.micro"
-  monthly_budget_limit_usd = 50
-  alert_emails             = local.alert_emails
+  vpc_cidr                    = "10.0.0.0/16"
+  az_count                    = 2
+  single_nat_gateway          = true
+  sqs_queue_name              = "solidary-donations"
+  dynamodb_table_name         = "SolidaryTechVolunteers"
+  dynamodb_ngo_index_name     = "ngo_id-index"
+  dynamodb_enable_pitr        = true
+  rds_instance_class          = "db.t3.micro"
+  rds_multi_az                = false
+  rds_backup_retention_period = 7
+  rds_skip_final_snapshot     = true
+  rds_deletion_protection     = false
+  elasticache_node_type       = "cache.t3.micro"
+  monthly_budget_limit_usd    = 50
+  alert_emails                = local.alert_emails
 }

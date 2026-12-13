@@ -14,6 +14,7 @@ on:
         default: 'infra/terraform/environments/dev'
         options:
           - infra/terraform/environments/dev
+          - infra/terraform/environments/prod
           - infra/terraform/shared/ecr
       action:
         description: 'Ação do Terragrunt'
